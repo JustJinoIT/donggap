@@ -68,6 +68,8 @@ const LS = 'donggap.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } };
 const M = load(); M.ans = M.ans || {}; M.days = M.days || []; M.friends = M.friends || {};
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(M)); } catch (e) { /* 저장 못 해도 진행 */ } };
+const AIT = window.AIT || null;  // 토스 미니앱일 때만: { cid, link(url), share(text) }
+if (AIT && AIT.cid) { M.cid = AIT.cid; save(); }
 if (!M.cid) { M.cid = Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => (x % 36).toString(36)).join(''); save(); }
 const BASE = window.BASE, DAILY = window.DAILY, ALL = [...BASE, ...DAILY];
 // 답으로 만드는 이름: 10년 전 시선 + 사는 곳/일
@@ -135,10 +137,10 @@ function landing() {
   const fr = vs && M.friends[vs];
   let h = '<h1>내 동갑 100명</h1>';
   if (vs) h += `<div class="flash"><b>친구가 "이거 한번 해볼래?"라고 보냈어요.</b><br>답하고 나면 친구랑 몇 개가 같은지 보여 줘요.</div>`;
-  h += '<p>태어난 해를 고르고 네 개에 답하면, <b>실제로 답한 동갑들</b> 사이에서 내가 어디쯤인지 점 100개로 보여 줘요. 매일 질문이 하나씩 늘고, 동갑에게 한 줄 편지도 보낼 수 있어요.</p>';
+  h += `<p>태어난 해를 고르고 네 개에 답하면, <b>실제로 답한 동갑들</b> 사이에서 내가 어디쯤인지 점 100개로 보여 줘요. 매일 질문이 하나씩 늘${AIT ? '어요' : '고, 동갑에게 한 줄 편지도 보낼 수 있어요'}.</p>`;
   h += `<p><select id="year" aria-label="태어난 해">${Array.from({ length: 36 }, (_, i) => 1970 + i).map((y) => `<option ${y === (M.year || 1992) ? 'selected' : ''}>${y}</option>`).join('')}</select> 년생</p>`;
   h += '<div class="row"><button class="btn go" id="start">시작</button></div>';
-  h += '<p class="note" style="margin-top:20px">이름·연락처는 묻지 않아요. 이 브라우저에 붙인 임의 번호와 고른 답만 모아서 비율로 보여 줍니다.</p>';
+  h += `<p class="note" style="margin-top:20px">이름·연락처는 묻지 않아요. ${AIT ? '토스가 이 미니앱용으로 주는 익명 번호' : '이 브라우저에 붙인 임의 번호'}와 고른 답만 모아서 비율로 보여 줍니다.</p>`;
   $v.innerHTML = h;
 }
 async function start() {
@@ -186,7 +188,7 @@ function result() {
     h += `<h2>${esc(top.who)} 100명 중 ${top.p}명${top.p < 50 ? '만' : '이'}<br>「${esc(q.o[M.ans[top.id]])}」</h2>${dots(top.p)}<p>${top.p < 50 ? `흔한 답은 아니지만, 너 같은 동갑이 100명 중 ${top.p}명은 있다는 뜻이에요.` : '여기선 너랑 같은 쪽이 다수예요.'}</p>`;
     h += '<p>너의 답을 드문 순서로 놓으면</p><div class="opts">' + r.slice(0, 6).map((x) => { const qq = Q(x.id); return `<div class="opt mine"><div class="f" style="width:${x.few ? 0 : x.p}%"></div><span><b class="p">${x.few ? '?' : x.p + '%'}</b>${esc(qq.o[M.ans[x.id]])}</span></div>`; }).join('') + '</div>';
   }
-  h += `<div class="row"><button class="btn go" id="dare">친구한테 "이거 한번 해볼래?"</button><button class="btn" id="img">결과 이미지</button></div><div class="row"><button class="btn" id="home">홈으로</button></div>`;
+  h += `<div class="row"><button class="btn go" id="dare">친구한테 "이거 한번 해볼래?"</button>${AIT ? '' : '<button class="btn" id="img">결과 이미지</button>'}</div><div class="row"><button class="btn" id="home">홈으로</button></div>`;
   $v.innerHTML = h; scrollTo(0, 0);
 }
 
@@ -220,7 +222,7 @@ async function home() {
   if (ny != null) { M.lastNy = ny; save(); }
   let h = `<p class="k">${M.year}년생${ny != null ? ` · 동갑 ${ny}명 참여${grew > 0 ? ` (지난번보다 +${grew})` : ''}` : ''}</p><h1>내 동갑 100명</h1>`;
   h += `<button class="card hot" data-open="${tq.id}"><small>오늘의 질문 · ${kdate(Math.max(0, dayNo()))}${streak() ? ` · 연속 ${streak()}일` : ''}</small><b>${esc(tq.q)}</b><small>${done ? '답했음 · 눌러서 동갑 비율 보기' : '눌러서 답하기 · 내일 또 새 질문'}</small></button>`;
-  h += `<button class="card" id="mail"><small>동갑 편지</small><b>${M.letterDay === kdate(dayNo()) ? '오늘 편지를 보냈어요. 누가 읽었는지 보기' : '동갑에게 한 줄 쓰고, 한 줄 받기'}</b><small>${S && S.letters ? `${M.year}년생이 쓴 편지 ${S.letters}통` : '하루에 한 줄'}</small></button>`;
+  if (!AIT) h += `<button class="card" id="mail"><small>동갑 편지</small><b>${M.letterDay === kdate(dayNo()) ? '오늘 편지를 보냈어요. 누가 읽었는지 보기' : '동갑에게 한 줄 쓰고, 한 줄 받기'}</b><small>${S && S.letters ? `${M.year}년생이 쓴 편지 ${S.letters}통` : '하루에 한 줄'}</small></button>`;
   h += `<button class="card" id="res"><small>나는 어떤 쪽?</small><b>동갑 중 내 답이 드문 순서</b><small>사람이 늘 때마다 바뀌어요</small></button>`;
   const fr = Object.entries(M.friends);
   h += `<button class="card" id="dare"><small>친구 비교</small><b>친구한테 "이거 한번 해볼래?"</b><small>${fr.length ? `비교한 친구 ${fr.length}명` : '친구가 답하면 몇 개 같은지 보여 줘요'}</small></button>`;
@@ -266,8 +268,9 @@ async function send() {
 // ---------- 공유 ----------
 async function dare(btn) {
   if (!M.code) { const r = await api({ t: 'join', year: M.year }); if (r.ok) { M.code = r.code; save(); } }
-  const url = `${location.origin}${location.pathname}?vs=${M.code}`;
   const text = `나 ${M.year}년생인데, 이거 한번 해볼래? 나랑 몇 개 같은지 보자`;
+  if (AIT) { try { const l = await AIT.link(`?vs=${M.code}`); await AIT.share(`${text} ${l}`); } catch (e) { btn.textContent = '공유하지 못했어요'; } return; }
+  const url = `${location.origin}${location.pathname}?vs=${M.code}`;
   if (navigator.share) { try { await navigator.share({ title: '내 동갑 100명', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(`${text} ${url}`); btn.textContent = '링크 복사했어요'; } catch (e) { $v.insertAdjacentHTML('beforeend', `<p class="note">${esc(url)}</p>`); }
 }
