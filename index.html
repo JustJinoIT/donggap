@@ -99,7 +99,7 @@ function share(id) {
   let arr = y, who = `${M.year}년생`, few = false;
   if (sum(y) < 5) { arr = a; who = '전체'; if (sum(a) < 5) few = true; }
   const tot = Math.max(1, sum(arr));
-  return { pct: arr.map((c) => Math.round(c / tot * 100)), tot: sum(arr), who, few, sameY: sum(y) >= 5 };
+  return { pct: arr.map((c) => Math.round(c / tot * 100)), cnt: arr, tot: sum(arr), who, few, sameY: sum(y) >= 5 };
 }
 
 function dots(n, cls = '') {
@@ -108,9 +108,9 @@ function dots(n, cls = '') {
 function reveal(id) {
   const q = Q(id), mine = M.ans[id], sh = share(id), p = sh.pct[mine];
   const head = sh.few
-    ? `<p class="flash">아직 답한 사람이 ${sh.tot}명뿐이에요. 사람이 모일수록 숫자가 바뀌어요. 내일 다시 보면 달라져 있을 거예요.</p>`
+    ? `<p class="k">지금까지 답한 ${sh.tot}명 중</p><div class="big">${sh.cnt[mine]}명</div><p>이 너처럼 「${esc(q.o[mine])}」<br><span class="note">아직 사람이 적어요. 모일수록 100명 기준 비율로 바뀌어요.</span></p>`
     : `<p class="k">${esc(sh.who)} 100명 중</p><div class="big">${p}명</div><p>이 너처럼 「${esc(q.o[mine])}」${sh.who === '전체' ? '<br><span class="note">아직 동갑 응답이 적어서 전체 응답 기준이에요.</span>' : ''}</p>`;
-  const bars = q.o.map((t, j) => `<div class="opt ${j === mine ? 'mine' : ''}"><div class="f" style="width:${sh.few ? 0 : sh.pct[j]}%"></div><span>${sh.few ? '' : `<b class="p">${sh.pct[j]}%</b>`}${esc(t)}${j === mine ? ' · 나' : ''}</span></div>`).join('');
+  const bars = q.o.map((t, j) => `<div class="opt ${j === mine ? 'mine' : ''}"><div class="f" style="width:${sh.pct[j]}%"></div><span><b class="p">${sh.few ? sh.cnt[j] + '명' : sh.pct[j] + '%'}</b>${esc(t)}${j === mine ? ' · 나' : ''}</span></div>`).join('');
   return `${head}${sh.few ? '' : dots(p)}<div class="opts">${bars}</div>`;
 }
 function askHTML(q, i, total) {
@@ -138,6 +138,7 @@ async function start() {
   const r = await api({ t: 'join', year: M.year });
   if (r.ok) { M.code = r.code; save(); }
   await stats();
+  if (!M.rank && S) { M.rank = S.ny; save(); }
   const todo = BASE.filter((q) => M.ans[q.id] == null);
   if (!todo.length) return after();
   flow = { list: todo, i: 0 }; ask();
@@ -168,7 +169,7 @@ function result() {
   const r = ranked(), top = r[0];
   let h = `<p class="k">${M.year}년생 · 결과</p>`;
   if (!top || top.few) {
-    h += `<h1>네가 거의 처음 온 ${M.year}년생이야</h1><p>아직 답한 사람이 적어서 비율이 안 나와요. 친구를 불러 오면 바로 채워져요. 내일 다시 와도 숫자가 달라져 있을 거예요.</p>`;
+    h += `<h1>${M.rank ? `${M.rank}번째로 온` : '거의 처음 온'} ${M.year}년생</h1>${M.rank ? dots(Math.min(100, M.rank)) : ''}<p>동갑이 아직 적어서 100명 비율은 사람이 더 모이면 나와요. 먼저 온 사람일수록 번호가 작아요. 친구를 불러 오면 바로 채워지고, 내일 다시 와도 숫자가 달라져 있을 거예요.</p>`;
   } else {
     const q = Q(top.id);
     h += `<h1>${esc(top.who)} 100명 중 ${top.p}명만<br>「${esc(q.o[M.ans[top.id]])}」</h1>${dots(top.p)}`;
@@ -269,11 +270,12 @@ async function image(btn) {
   g.fillStyle = '#6b7078'; g.font = `44px ${T}`; g.fillText(`${M.year}년생 · 내 동갑 100명`, 90, 140);
   g.fillStyle = '#16181b'; g.font = `84px ${T}`;
   let y = 160;
-  const headline = top ? `100명 중 ${top.p}명만 「${Q(top.id).o[M.ans[top.id]]}」` : '거의 처음 온 사람';
+  const headline = top ? `100명 중 ${top.p}명만 「${Q(top.id).o[M.ans[top.id]]}」` : M.rank ? `${M.rank}번째로 온 ${M.year}년생` : '거의 처음 온 사람';
   for (const l of wrap(g, headline, W - 180).slice(0, 3)) { y += 100; g.fillText(l, 90, y); }
-  y += 50; const n = top ? top.p : 0, s = 58, gap = 16;
+  y += 50; const n = top ? top.p : Math.min(100, M.rank || 0), s = 58, gap = 16;
   for (let i = 0; i < 100; i++) { const cx = 90 + (i % 10) * (s + gap) + s / 2, cy = y + Math.floor(i / 10) * (s + gap) + s / 2; g.beginPath(); g.arc(cx, cy, s / 2, 0, Math.PI * 2); g.fillStyle = i < n ? '#ff5a4e' : '#e3e1dc'; g.fill(); }
   y += 10 * (s + gap) + 40; g.font = `600 36px ${B}`;
+  if (!top) for (const id of BASE.map((q) => q.id).slice(0, 3)) { if (M.ans[id] != null) { g.fillStyle = '#16181b'; g.fillText(`${Q(id).q.replace(/\?$/, '')} · ${Q(id).o[M.ans[id]]}`, 90, y); y += 54; } }
   for (const x of r.slice(1, 3)) { g.fillStyle = '#16181b'; g.fillText(`${x.p}% · ${Q(x.id).o[M.ans[x.id]]}`, 90, y); y += 54; }
   g.fillStyle = '#16181b'; g.font = `40px ${T}`; g.fillText('너는 몇 명 쪽이야?', 90, H - 110);
   g.fillStyle = '#ff5a4e'; g.font = `600 32px ${B}`; g.fillText('justjinoit.github.io/donggap', 90, H - 60);
