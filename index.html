@@ -287,7 +287,7 @@ async function image(btn) {
   y += 40; const n = top ? top.p : Math.min(100, M.rank || 0), s = pn ? 50 : 58, gap = 14;
   for (let i = 0; i < 100; i++) { const cx = 90 + (i % 10) * (s + gap) + s / 2, cy = y + Math.floor(i / 10) * (s + gap) + s / 2; g.beginPath(); g.arc(cx, cy, s / 2, 0, Math.PI * 2); g.fillStyle = i < n ? '#ff5a4e' : '#e3e1dc'; g.fill(); }
   y += 10 * (s + gap) + 40; g.font = `600 36px ${B}`;
-  if (!top) for (const id of BASE.map((q) => q.id).slice(0, 3)) { if (M.ans[id] != null) { g.fillStyle = '#16181b'; g.fillText(`${Q(id).q.replace(/\?$/, '')} · ${Q(id).o[M.ans[id]]}`, 90, y); y += 54; } }
+  if (!top) for (const id of BASE.map((q) => q.id).slice(0, 2)) { if (M.ans[id] != null) { g.fillStyle = '#16181b'; g.fillText(`${Q(id).q.replace(/\?$/, '')} · ${Q(id).o[M.ans[id]]}`, 90, y); y += 54; } }
   for (const x of r.slice(1, 3)) { g.fillStyle = '#16181b'; g.fillText(`${Q(x.id).q.replace(/[?]$/, '')} → ${Q(x.id).o[M.ans[x.id]]} (${x.p}%)`.slice(0, 34), 90, y); y += 54; }
   g.fillStyle = '#16181b'; g.font = `40px ${T}`; g.fillText('너는 몇 명 쪽이야?', 90, H - 110);
   g.fillStyle = '#ff5a4e'; g.font = `600 32px ${B}`; g.fillText('justjinoit.github.io/donggap', 90, H - 60);
