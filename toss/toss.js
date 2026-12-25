@@ -1,5 +1,5 @@
 // 토스 미니앱 연결: 익명 사용자 키, 토스 공유 링크. 웹 버전에서는 쓰이지 않음.
-import { getAnonymousKey, getTossShareLink, share } from '@apps-in-toss/web-framework';
+import { Environment, closeView, generateHapticFeedback, getAnonymousKey, getTossShareLink, graniteEvent, share } from '@apps-in-toss/web-framework';
 const APP = 'donggap';
 const OG = 'https://justjinoit.github.io/donggap/og.png';
 let cid = null;
@@ -8,8 +8,24 @@ try {
   const k = String((r && r.hash) || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   if (k.length >= 8) cid = k.slice(0, 24);
 } catch (e) { /* 키를 못 받으면 기기 임의 번호로 */ }
+// 친구 링크(?vs=코드)로 들어왔는지. 테스트 링크는 queryParams={"vs":"코드"} 형식
+let vs = null, demo = false;
+try {
+  const p = new URLSearchParams((String(Environment.initialURL || '').split('?')[1] || '').split('#')[0]);
+  const qp = JSON.parse(p.get('queryParams') || '{}');
+  vs = p.get('vs') || qp.vs || null;
+  // 미리보기: 테스트 링크(intoss-private)로 preview를 붙여 열었을 때만. 서버에 답을 남기지 않음
+  demo = String(Environment.initialURL).startsWith('intoss-private:') && !!qp.preview;
+} catch (e) { /* 일반 진입 */ }
 window.AIT = {
   cid,
+  vs,
+  demo,
   link: (q) => getTossShareLink(`intoss://${APP}${q || ''}`, OG),
   share: (message) => share({ message }),
+  tap: () => { try { Promise.resolve(generateHapticFeedback({ type: 'tickWeak' })).catch(() => {}); } catch (e) { /* 진동 없이 진행 */ } },
+  close: () => closeView(),
+  onBack: (fn) => {
+    try { graniteEvent.addEventListener('backEvent', { onEvent: fn, onError: () => {} }); } catch (e) { /* 토스 앱 밖이면 기본 동작 */ }
+  },
 };
