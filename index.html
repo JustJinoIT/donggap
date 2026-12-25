@@ -70,6 +70,15 @@ const M = load(); M.ans = M.ans || {}; M.days = M.days || []; M.friends = M.frie
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(M)); } catch (e) { /* 저장 못 해도 진행 */ } };
 if (!M.cid) { M.cid = Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => (x % 36).toString(36)).join(''); save(); }
 const BASE = window.BASE, DAILY = window.DAILY, ALL = [...BASE, ...DAILY];
+// 답으로 만드는 이름: 10년 전 시선 + 사는 곳/일
+function persona() {
+  const a = M.ans; if (a.home == null || a.past == null) return null;
+  const pre = ['뿌듯한', '담담한', '흔들리는'][a.past];
+  const noun = a.job === 3 ? '쉼표 찍는 중' : a.job === 2 ? '준비하는 도전' : ['본가 존버', '자취 생존', '내 집 지킴이'][a.home];
+  const tail = a.love == null ? '' : [' · 기혼', ' · 연애 중', ' · 솔로'][a.love];
+  const line = ['10년 전의 나한테 자랑할 게 있는 쪽', '크게 흔들리지 않고 버티는 쪽', '이게 맞나 싶어도 계속 가는 쪽'][a.past];
+  return { name: `${pre} ${noun}형`, tail, line };
+}
 const Q = (id) => ALL.find((q) => q.id === id);
 
 // 한국 날짜. 2026-12-25부터 하루 하나씩
@@ -126,7 +135,7 @@ function landing() {
   const fr = vs && M.friends[vs];
   let h = '<h1>내 동갑 100명</h1>';
   if (vs) h += `<div class="flash"><b>친구가 "이거 한번 해볼래?"라고 보냈어요.</b><br>답하고 나면 친구랑 몇 개가 같은지 보여 줘요.</div>`;
-  h += '<p>태어난 해를 고르고 여섯 개에 답하면, <b>실제로 답한 동갑들</b> 사이에서 내가 어디쯤인지 점 100개로 보여 줘요. 매일 질문이 하나씩 늘고, 동갑에게 한 줄 편지도 보낼 수 있어요.</p>';
+  h += '<p>태어난 해를 고르고 네 개에 답하면, <b>실제로 답한 동갑들</b> 사이에서 내가 어디쯤인지 점 100개로 보여 줘요. 매일 질문이 하나씩 늘고, 동갑에게 한 줄 편지도 보낼 수 있어요.</p>';
   h += `<p><select id="year" aria-label="태어난 해">${Array.from({ length: 36 }, (_, i) => 1970 + i).map((y) => `<option ${y === (M.year || 1992) ? 'selected' : ''}>${y}</option>`).join('')}</select> 년생</p>`;
   h += '<div class="row"><button class="btn go" id="start">시작</button></div>';
   h += '<p class="note" style="margin-top:20px">이름·연락처는 묻지 않아요. 이 브라우저에 붙인 임의 번호와 고른 답만 모아서 비율로 보여 줍니다.</p>';
@@ -168,11 +177,13 @@ function ranked() {
 function result() {
   const r = ranked(), top = r[0];
   let h = `<p class="k">${M.year}년생 · 결과</p>`;
+  const pn = persona();
+  if (pn) h += `<div class="flash" style="background:#16181b;color:#fff"><span class="note" style="color:#b9bec6">너의 유형</span><h1 style="margin:2px 0 4px">${esc(pn.name)}</h1><span>${esc(pn.line)}${esc(pn.tail)}</span></div>`;
   if (!top || top.few) {
     h += `<h1>${M.rank ? `${M.rank}번째로 온` : '거의 처음 온'} ${M.year}년생</h1>${M.rank ? dots(Math.min(100, M.rank)) : ''}<p>동갑이 아직 적어서 100명 비율은 사람이 더 모이면 나와요. 먼저 온 사람일수록 번호가 작아요. 친구를 불러 오면 바로 채워지고, 내일 다시 와도 숫자가 달라져 있을 거예요.</p>`;
   } else {
     const q = Q(top.id);
-    h += `<h1>${esc(top.who)} 100명 중 ${top.p}명${top.p < 50 ? '만' : '이'}<br>「${esc(q.o[M.ans[top.id]])}」</h1>${dots(top.p)}`;
+    h += `<h2>${esc(top.who)} 100명 중 ${top.p}명${top.p < 50 ? '만' : '이'}<br>「${esc(q.o[M.ans[top.id]])}」</h2>${dots(top.p)}<p>${top.p < 50 ? `흔한 답은 아니지만, 너 같은 동갑이 100명 중 ${top.p}명은 있다는 뜻이에요.` : '여기선 너랑 같은 쪽이 다수예요.'}</p>`;
     h += '<p>너의 답을 드문 순서로 놓으면</p><div class="opts">' + r.slice(0, 6).map((x) => { const qq = Q(x.id); return `<div class="opt mine"><div class="f" style="width:${x.few ? 0 : x.p}%"></div><span><b class="p">${x.few ? '?' : x.p + '%'}</b>${esc(qq.o[M.ans[x.id]])}</span></div>`; }).join('') + '</div>';
   }
   h += `<div class="row"><button class="btn go" id="dare">친구한테 "이거 한번 해볼래?"</button><button class="btn" id="img">결과 이미지</button></div><div class="row"><button class="btn" id="home">홈으로</button></div>`;
@@ -268,11 +279,12 @@ async function image(btn) {
   g.fillStyle = '#fbfaf7'; g.fillRect(0, 0, W, H);
   const r = ranked().filter((x) => !x.few), top = r[0];
   g.fillStyle = '#6b7078'; g.font = `44px ${T}`; g.fillText(`${M.year}년생 · 내 동갑 100명`, 90, 140);
-  g.fillStyle = '#16181b'; g.font = `84px ${T}`;
-  let y = 160;
+  const pn = persona(); let y = 160;
+  if (pn) { g.fillStyle = '#ff5a4e'; g.font = `92px ${T}`; for (const l of wrap(g, pn.name, W - 180).slice(0, 2)) { y += 104; g.fillText(l, 90, y); } y += 20; }
+  g.fillStyle = '#16181b'; g.font = `${pn ? 58 : 84}px ${T}`;
   const headline = top ? `100명 중 ${top.p}명${top.p < 50 ? '만' : '이'} 「${Q(top.id).o[M.ans[top.id]]}」` : M.rank ? `${M.rank}번째로 온 ${M.year}년생` : '거의 처음 온 사람';
-  for (const l of wrap(g, headline, W - 180).slice(0, 3)) { y += 100; g.fillText(l, 90, y); }
-  y += 50; const n = top ? top.p : Math.min(100, M.rank || 0), s = 58, gap = 16;
+  for (const l of wrap(g, headline, W - 180).slice(0, 2)) { y += pn ? 72 : 100; g.fillText(l, 90, y); }
+  y += 40; const n = top ? top.p : Math.min(100, M.rank || 0), s = pn ? 50 : 58, gap = 14;
   for (let i = 0; i < 100; i++) { const cx = 90 + (i % 10) * (s + gap) + s / 2, cy = y + Math.floor(i / 10) * (s + gap) + s / 2; g.beginPath(); g.arc(cx, cy, s / 2, 0, Math.PI * 2); g.fillStyle = i < n ? '#ff5a4e' : '#e3e1dc'; g.fill(); }
   y += 10 * (s + gap) + 40; g.font = `600 36px ${B}`;
   if (!top) for (const id of BASE.map((q) => q.id).slice(0, 3)) { if (M.ans[id] != null) { g.fillStyle = '#16181b'; g.fillText(`${Q(id).q.replace(/\?$/, '')} · ${Q(id).o[M.ans[id]]}`, 90, y); y += 54; } }
