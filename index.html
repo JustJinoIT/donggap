@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>내 동갑 100명</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="태어난 해를 고르고 질문 몇 개에 답하면, 실제로 답한 동갑들 사이에서 내가 어디쯤인지 점 100개로 보여 줍니다. 매일 질문 하나, 동갑에게 보내는 한 줄 편지.">
+<meta property="og:title" content="내 동갑 100명">
+<meta property="og:description" content="실제로 답한 동갑 100명 중 나는 어디쯤일까? 친구랑 몇 개 같은지도 비교해 보세요.">
+<meta property="og:image" content="https://justjinoit.github.io/donggap/og.png">
+<meta property="og:url" content="https://justjinoit.github.io/donggap/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fbfaf7;--ink:#16181b;--soft:#6b7078;--dot:#e3e1dc;--a:#ff5a4e;--b:#1f8a7a;--line:#e7e4de;--card:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:22px 18px 40px}
+h1,h2,.big{font-family:"Do Hyeon",sans-serif;font-weight:400;line-height:1.15}
+h1{font-size:clamp(32px,8vw,44px);margin:6px 0 12px}
+h2{font-size:clamp(24px,6vw,30px);margin:4px 0 10px}
+p{margin:0 0 10px}
+.k{font-family:"Do Hyeon",sans-serif;color:var(--soft);font-size:18px}
+.big{font-size:clamp(44px,12vw,64px);color:var(--a)}
+.dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:14px 0;max-width:380px}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--dot);transition:background .4s,transform .4s}
+.dots i.on{background:var(--a)}.dots i.me{outline:3px solid var(--ink);outline-offset:2px}
+.opts{display:grid;gap:10px;margin:14px 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{min-height:56px;text-align:left;padding:12px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);position:relative;overflow:hidden}
+.opt:hover{border-color:var(--ink)}
+.opt .f{position:absolute;inset:0 auto 0 0;background:#ffe3df;z-index:0;transition:width .6s}
+.opt.mine .f{background:#ffc9c2}.opt span{position:relative;z-index:1;display:flex;gap:8px;align-items:baseline}
+.opt b.p{min-width:44px;font-variant-numeric:tabular-nums}
+.opt.mine{border-color:var(--a)}
+.btn{min-height:50px;padding:0 22px;border-radius:25px;border:1.5px solid var(--line);background:var(--card);font-weight:700}
+.btn.go{background:var(--ink);color:#fff;border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.card{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;margin:12px 0}
+.card.hot{background:var(--ink);color:#fff;border-color:var(--ink)}
+.card small{display:block;color:var(--soft);font-size:14px}.card.hot small{color:#b9bec6}
+.card b{display:block;font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:24px;line-height:1.25;margin:2px 0}
+.note{font-size:14px;color:var(--soft)}
+.bar{display:flex;gap:4px;margin-bottom:12px}.bar span{flex:1;height:4px;border-radius:2px;background:var(--line)}.bar span.on{background:var(--ink)}
+select{font:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{width:100%;font:inherit;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);resize:none}
+.letter{background:#fff7e8;border:1.5px solid #f1dfb8;border-radius:14px;padding:14px 16px;margin:10px 0}
+.letter .who{font-size:13px;color:#8a7a55}
+.mini{font-size:14px;padding:0 14px;min-height:38px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:15px;margin:6px 0 12px}
+.pair div{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
+.pair div.same{border-color:var(--b);background:#e6f4f1}
+.flash{background:#e6f4f1;border-radius:14px;padding:12px 14px;margin:10px 0}
+button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="v"><h1>내 동갑 100명</h1><p>불러오는 중</p></main>
+<script src="qs.js"></script>
+<script>
+{
+const $v = document.getElementById('v');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const API = 'https://qdwggngjvdmqyuakyhbs.supabase.co/functions/v1/donggap';
+const LS = 'donggap.v1';
+const load = () => { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } };
+const M = load(); M.ans = M.ans || {}; M.days = M.days || []; M.friends = M.friends || {};
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(M)); } catch (e) { /* 저장 못 해도 진행 */ } };
+if (!M.cid) { M.cid = Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => (x % 36).toString(36)).join(''); save(); }
+const BASE = window.BASE, DAILY = window.DAILY, ALL = [...BASE, ...DAILY];
+const Q = (id) => ALL.find((q) => q.id === id);
+
+// 한국 날짜. 2026-12-25부터 하루 하나씩
+const D0 = Date.UTC(2026, 11, 24, 15);
+const dayNo = () => Math.floor((Date.now() + (window.__skew || 0) - D0) / 864e5);
+const todayQ = () => DAILY[((dayNo() % DAILY.length) + DAILY.length) % DAILY.length];
+const openDaily = () => DAILY.slice(0, Math.min(DAILY.length, Math.max(1, dayNo() + 1)));
+const kdate = (n) => { const d = new Date(D0 + n * 864e5 + 9 * 3600e3); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`; };
+
+async function api(body) {
+  try { const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cid: M.cid, ...body }) }); return await r.json(); }
+  catch (e) { return { ok: false, why: 'net' }; }
+}
+let S = null, fresh = new Set();
+async function stats() {
+  try { const r = await fetch(`${API}?y=${M.year}`); if (r.ok) { S = await r.json(); fresh = new Set(); } } catch (e) { /* 오프라인이면 내 답만 */ }
+  return S;
+}
+
+// 한 질문의 비율: 동갑 5명 이상이면 동갑, 아니면 전체
+function share(id) {
+  const q = Q(id), mine = M.ans[id], n = q.o.length;
+  const s = (S && S.q && S.q[id]) || { y: [0, 0, 0, 0, 0], a: [0, 0, 0, 0, 0] };
+  const y = s.y.slice(0, n).map(Number), a = s.a.slice(0, n).map(Number);
+  if (mine != null && fresh.has(id)) { y[mine]++; a[mine]++; }
+  const sum = (x) => x.reduce((p, c) => p + c, 0);
+  let arr = y, who = `${M.year}년생`, few = false;
+  if (sum(y) < 5) { arr = a; who = '전체'; if (sum(a) < 5) few = true; }
+  const tot = Math.max(1, sum(arr));
+  return { pct: arr.map((c) => Math.round(c / tot * 100)), tot: sum(arr), who, few, sameY: sum(y) >= 5 };
+}
+
+function dots(n, cls = '') {
+  return `<div class="dots ${cls}">${Array.from({ length: 100 }, (_, i) => `<i class="${i < n ? 'on' : ''}${i === Math.max(0, n - 1) && n ? ' me' : ''}"></i>`).join('')}</div>`;
+}
+function reveal(id) {
+  const q = Q(id), mine = M.ans[id], sh = share(id), p = sh.pct[mine];
+  const head = sh.few
+    ? `<p class="flash">아직 답한 사람이 ${sh.tot}명뿐이에요. 사람이 모일수록 숫자가 바뀌어요. 내일 다시 보면 달라져 있을 거예요.</p>`
+    : `<p class="k">${esc(sh.who)} 100명 중</p><div class="big">${p}명</div><p>이 너처럼 「${esc(q.o[mine])}」${sh.who === '전체' ? '<br><span class="note">아직 동갑 응답이 적어서 전체 응답 기준이에요.</span>' : ''}</p>`;
+  const bars = q.o.map((t, j) => `<div class="opt ${j === mine ? 'mine' : ''}"><div class="f" style="width:${sh.few ? 0 : sh.pct[j]}%"></div><span>${sh.few ? '' : `<b class="p">${sh.pct[j]}%</b>`}${esc(t)}${j === mine ? ' · 나' : ''}</span></div>`).join('');
+  return `${head}${sh.few ? '' : dots(p)}<div class="opts">${bars}</div>`;
+}
+function askHTML(q, i, total) {
+  return `${total ? `<div class="bar">${Array.from({ length: total }, (_, j) => `<span class="${j <= i ? 'on' : ''}"></span>`).join('')}</div>` : ''}
+  <p class="k">${M.year}년생에게 묻습니다</p><h2>${esc(q.q)}</h2><div class="opts">${q.o.map((t, j) => `<button class="opt" data-a="${j}" data-q="${q.id}"><span>${esc(t)}</span></button>`).join('')}</div>`;
+}
+
+// ---------- 화면 ----------
+const vs = new URLSearchParams(location.search).get('vs');
+let flow = null;  // { list, i, after }
+
+function landing() {
+  const fr = vs && M.friends[vs];
+  let h = '<h1>내 동갑 100명</h1>';
+  if (vs) h += `<div class="flash"><b>친구가 "이거 한번 해볼래?"라고 보냈어요.</b><br>답하고 나면 친구랑 몇 개가 같은지 보여 줘요.</div>`;
+  h += '<p>태어난 해를 고르고 여섯 개에 답하면, <b>실제로 답한 동갑들</b> 사이에서 내가 어디쯤인지 점 100개로 보여 줘요. 매일 질문이 하나씩 늘고, 동갑에게 한 줄 편지도 보낼 수 있어요.</p>';
+  h += `<p><select id="year" aria-label="태어난 해">${Array.from({ length: 36 }, (_, i) => 1970 + i).map((y) => `<option ${y === (M.year || 1992) ? 'selected' : ''}>${y}</option>`).join('')}</select> 년생</p>`;
+  h += '<div class="row"><button class="btn go" id="start">시작</button></div>';
+  h += '<p class="note" style="margin-top:20px">이름·연락처는 묻지 않아요. 이 브라우저에 붙인 임의 번호와 고른 답만 모아서 비율로 보여 줍니다.</p>';
+  $v.innerHTML = h;
+}
+async function start() {
+  M.year = +document.getElementById('year').value; save();
+  $v.innerHTML = '<p>잠깐만요</p>';
+  const r = await api({ t: 'join', year: M.year });
+  if (r.ok) { M.code = r.code; save(); }
+  await stats();
+  const todo = BASE.filter((q) => M.ans[q.id] == null);
+  if (!todo.length) return after();
+  flow = { list: todo, i: 0 }; ask();
+}
+function ask() { const q = flow.list[flow.i]; $v.innerHTML = askHTML(q, flow.i, flow.list.length); scrollTo(0, 0); }
+async function answer(id, a) {
+  M.ans[id] = a; save(); fresh.add(id);
+  api({ t: 'ans', qid: id, a });
+  const last = !flow || flow.i >= flow.list.length - 1;
+  $v.innerHTML = `${flow ? `<div class="bar">${flow.list.map((_, j) => `<span class="${j <= flow.i ? 'on' : ''}"></span>`).join('')}</div>` : ''}<h2>${esc(Q(id).q)}</h2>${reveal(id)}<div class="row"><button class="btn go" id="nx">${flow && !last ? '다음' : '결과 보기'}</button></div>`;
+  if (dayNo() >= 0 && id === todayQ().id && !M.days.includes(dayNo())) { M.days.push(dayNo()); save(); }
+}
+function next() {
+  if (flow && flow.i < flow.list.length - 1) { flow.i++; ask(); return; }
+  flow = null; after();
+}
+function after() {
+  if (vs && vs !== M.code && !M.friends[vs]) { M.friends[vs] = { at: Date.now() }; save(); return compare(vs); }
+  if (!M.seenResult) { M.seenResult = 1; save(); return result(); }
+  home();
+}
+
+// 내 답 중 소수파 순
+function ranked() {
+  return Object.keys(M.ans).filter((id) => Q(id)).map((id) => { const sh = share(id); return { id, p: sh.pct[M.ans[id]], few: sh.few, who: sh.who }; }).sort((x, y) => x.p - y.p);
+}
+function result() {
+  const r = ranked(), top = r[0];
+  let h = `<p class="k">${M.year}년생 · 결과</p>`;
+  if (!top || top.few) {
+    h += `<h1>네가 거의 처음 온 ${M.year}년생이야</h1><p>아직 답한 사람이 적어서 비율이 안 나와요. 친구를 불러 오면 바로 채워져요. 내일 다시 와도 숫자가 달라져 있을 거예요.</p>`;
+  } else {
+    const q = Q(top.id);
+    h += `<h1>${esc(top.who)} 100명 중 ${top.p}명만<br>「${esc(q.o[M.ans[top.id]])}」</h1>${dots(top.p)}`;
+    h += '<p>너의 답을 드문 순서로 놓으면</p><div class="opts">' + r.slice(0, 6).map((x) => { const qq = Q(x.id); return `<div class="opt mine"><div class="f" style="width:${x.few ? 0 : x.p}%"></div><span><b class="p">${x.few ? '?' : x.p + '%'}</b>${esc(qq.o[M.ans[x.id]])}</span></div>`; }).join('') + '</div>';
+  }
+  h += `<div class="row"><button class="btn go" id="dare">친구한테 "이거 한번 해볼래?"</button><button class="btn" id="img">결과 이미지</button></div><div class="row"><button class="btn" id="home">홈으로</button></div>`;
+  $v.innerHTML = h; scrollTo(0, 0);
+}
+
+async function compare(code) {
+  $v.innerHTML = '<p>친구 답 불러오는 중</p>';
+  let f = null; try { const r = await fetch(`${API}?vs=${encodeURIComponent(code)}`); if (r.ok) f = await r.json(); } catch (e) { /* 없음 */ }
+  if (!f || !f.ok) { $v.innerHTML = '<p>친구 정보를 못 찾았어요.</p><div class="row"><button class="btn" id="home">홈으로</button></div>'; return; }
+  M.friends[code] = { year: f.year, at: Date.now() }; save();
+  const both = ALL.filter((q) => M.ans[q.id] != null && f.ans[q.id] != null);
+  const same = both.filter((q) => M.ans[q.id] === f.ans[q.id]).length;
+  const r = both.length ? same / both.length : 0;
+  const label = !both.length ? '아직 같이 답한 질문이 없어요' : r === 1 ? '거의 쌍둥이' : r >= 0.7 ? '꽤 닮았다' : r >= 0.4 ? '반반' : '완전히 다른 길';
+  let h = `<p class="k">나 ${M.year}년생 · 친구 ${f.year}년생</p><h1>${both.length}개 중 ${same}개 같음<br>${label}</h1>`;
+  h += both.map((q) => { const s = M.ans[q.id] === f.ans[q.id]; return `<p class="note" style="margin:12px 0 4px">${esc(q.q)}</p><div class="pair"><div class="${s ? 'same' : ''}">나 · ${esc(q.o[M.ans[q.id]])}</div><div class="${s ? 'same' : ''}">친구 · ${esc(q.o[f.ans[q.id]])}</div></div>`; }).join('');
+  h += '<p class="note">매일 질문이 하나씩 늘어요. 둘 다 답하면 여기 비교도 늘어나요.</p>';
+  h += '<div class="row"><button class="btn go" id="dare">나도 다른 친구한테 보내기</button><button class="btn" id="home">홈으로</button></div>';
+  $v.innerHTML = h; scrollTo(0, 0);
+}
+
+function streak() {
+  const days = [...new Set(M.days)].sort((a, b) => b - a); let n = 0, d = dayNo();
+  if (days[0] !== d) d -= 1;
+  for (const x of days) { if (x === d) { n++; d--; } else if (x < d) break; }
+  return n;
+}
+async function home() {
+  flow = null;
+  await stats();
+  const tq = todayQ(), done = M.ans[tq.id] != null;
+  const ny = S ? S.ny : null, grew = ny != null && M.lastNy != null ? ny - M.lastNy : 0;
+  if (ny != null) { M.lastNy = ny; save(); }
+  let h = `<p class="k">${M.year}년생${ny != null ? ` · 동갑 ${ny}명 참여${grew > 0 ? ` (지난번보다 +${grew})` : ''}` : ''}</p><h1>내 동갑 100명</h1>`;
+  h += `<button class="card hot" data-open="${tq.id}"><small>오늘의 질문 · ${kdate(Math.max(0, dayNo()))}${streak() ? ` · 연속 ${streak()}일` : ''}</small><b>${esc(tq.q)}</b><small>${done ? '답했음 · 눌러서 동갑 비율 보기' : '눌러서 답하기 · 내일 또 새 질문'}</small></button>`;
+  h += `<button class="card" id="mail"><small>동갑 편지</small><b>${M.letterDay === kdate(dayNo()) ? '오늘 편지를 보냈어요. 누가 읽었는지 보기' : '동갑에게 한 줄 쓰고, 한 줄 받기'}</b><small>${S && S.letters ? `${M.year}년생이 쓴 편지 ${S.letters}통` : '하루에 한 줄'}</small></button>`;
+  h += `<button class="card" id="res"><small>나는 어떤 쪽?</small><b>동갑 중 내 답이 드문 순서</b><small>사람이 늘 때마다 바뀌어요</small></button>`;
+  const fr = Object.entries(M.friends);
+  h += `<button class="card" id="dare"><small>친구 비교</small><b>친구한테 "이거 한번 해볼래?"</b><small>${fr.length ? `비교한 친구 ${fr.length}명` : '친구가 답하면 몇 개 같은지 보여 줘요'}</small></button>`;
+  fr.forEach(([c, x], i) => { h += `<button class="btn mini" data-vs="${esc(c)}">친구 ${i + 1}${x.year ? ` · ${x.year}년생` : ''}와 다시 비교</button> `; });
+  const past = openDaily().filter((q) => q.id !== tq.id && M.ans[q.id] == null);
+  if (past.length) h += `<h2 style="margin-top:22px">지난 질문 ${past.length}개</h2>` + past.map((q) => `<button class="card" data-open="${q.id}"><b>${esc(q.q)}</b></button>`).join('');
+  h += `<p class="note" style="margin-top:22px">태어난 해 바꾸기는 <button class="btn mini" id="reset">처음부터</button></p>`;
+  $v.innerHTML = h; scrollTo(0, 0);
+}
+function openQ(id) {
+  if (M.ans[id] != null) { $v.innerHTML = `<h2>${esc(Q(id).q)}</h2>${reveal(id)}<div class="row"><button class="btn go" id="home">홈으로</button></div>`; scrollTo(0, 0); return; }
+  flow = null; $v.innerHTML = askHTML(Q(id)); scrollTo(0, 0);
+}
+
+// ---------- 편지 ----------
+async function mail(msg) {
+  $v.innerHTML = '<p>편지함 여는 중</p>';
+  const r = await api({ t: 'inbox' });
+  const today = r.today || '';
+  const wrote = r.ok && r.sent.some((s) => s.day === today);
+  if (wrote) { M.letterDay = kdate(dayNo()); save(); }
+  let h = '<p class="k">동갑 편지</p><h1>한 줄 쓰면, 한 줄 받아요</h1><p>오늘 쓴 한 줄은 모르는 동갑 한 명에게 가요. 대신 다른 동갑이 쓴 한 줄이 나에게 와요. 누가 썼는지는 서로 몰라요.</p>';
+  if (msg) h += `<p class="flash">${esc(msg)}</p>`;
+  if (!wrote) h += `<textarea id="body" rows="3" maxlength="80" placeholder="예: 올해도 버티느라 고생했어"></textarea><p class="note">80자까지. 이름·연락처·링크·욕설은 못 보내요.</p><div class="row"><button class="btn go" id="send">보내기</button></div>`;
+  const got = r.ok ? r.got : [];
+  h += '<h2 style="margin-top:22px">받은 편지</h2>';
+  h += got.length ? got.map((g) => `<div class="letter"><div class="who">${esc(g.year)}년생 누군가 · ${esc(g.to_day)}</div><p>${esc(g.body)}</p>${g.liked ? '<span class="note">♥ 공감했어요</span>' : `<button class="btn mini" data-like="${g.id}">♥ 공감</button> <button class="btn mini" data-rep="${g.id}">신고</button>`}</div>`).join('')
+    : `<p class="note">${wrote ? '아직 남은 편지가 없어요. 다른 동갑이 쓰면 내일 도착해요.' : '먼저 한 줄을 쓰면 받을 수 있어요.'}</p>`;
+  const sent = r.ok ? r.sent : [];
+  if (sent.length) h += '<h2 style="margin-top:22px">내가 쓴 편지</h2>' + sent.map((s) => `<div class="letter"><div class="who">${esc(s.day)}</div><p>${esc(s.body)}</p><span class="note">${s.liked ? '♥ 받은 사람이 공감했어요' : s.read ? '누군가 읽었어요' : '아직 배달 중이에요'}</span></div>`).join('');
+  h += '<div class="row"><button class="btn" id="home">홈으로</button></div>';
+  $v.innerHTML = h; scrollTo(0, 0);
+}
+async function send() {
+  const t = document.getElementById('body').value.trim();
+  if (t.length < 2) return;
+  const r = await api({ t: 'letter', body: t });
+  if (r.ok) return mail('보냈어요. 대신 다른 동갑의 한 줄이 도착했는지 아래에서 보세요.');
+  const why = { rule: '연락처·링크·욕설이나 위험한 표현은 보낼 수 없어요. 혹시 많이 힘들다면 109(자살예방상담, 24시간)로 이야기할 수 있어요.', today: '오늘은 이미 보냈어요. 내일 또 쓸 수 있어요.', len: '2자에서 80자 사이로 써 주세요.', join: '처음부터 다시 시작해 주세요.' }[r.why] || '보내지 못했어요. 잠시 뒤에 다시 해 주세요.';
+  mail(why);
+}
+
+// ---------- 공유 ----------
+async function dare(btn) {
+  if (!M.code) { const r = await api({ t: 'join', year: M.year }); if (r.ok) { M.code = r.code; save(); } }
+  const url = `${location.origin}${location.pathname}?vs=${M.code}`;
+  const text = `나 ${M.year}년생인데, 이거 한번 해볼래? 나랑 몇 개 같은지 보자`;
+  if (navigator.share) { try { await navigator.share({ title: '내 동갑 100명', text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); btn.textContent = '링크 복사했어요'; } catch (e) { $v.insertAdjacentHTML('beforeend', `<p class="note">${esc(url)}</p>`); }
+}
+function wrap(g, text, maxW) { const out = []; let line = ''; for (const ch of text) { if (g.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; }
+async function image(btn) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  try { await document.fonts.load('40px "Do Hyeon"'); await document.fonts.ready; } catch (e) { /* 기본 글꼴 */ }
+  const T = '"Do Hyeon", sans-serif', B = '"IBM Plex Sans KR", sans-serif';
+  g.fillStyle = '#fbfaf7'; g.fillRect(0, 0, W, H);
+  const r = ranked().filter((x) => !x.few), top = r[0];
+  g.fillStyle = '#6b7078'; g.font = `44px ${T}`; g.fillText(`${M.year}년생 · 내 동갑 100명`, 90, 140);
+  g.fillStyle = '#16181b'; g.font = `84px ${T}`;
+  let y = 160;
+  const headline = top ? `100명 중 ${top.p}명만 「${Q(top.id).o[M.ans[top.id]]}」` : '거의 처음 온 사람';
+  for (const l of wrap(g, headline, W - 180).slice(0, 3)) { y += 100; g.fillText(l, 90, y); }
+  y += 50; const n = top ? top.p : 0, s = 58, gap = 16;
+  for (let i = 0; i < 100; i++) { const cx = 90 + (i % 10) * (s + gap) + s / 2, cy = y + Math.floor(i / 10) * (s + gap) + s / 2; g.beginPath(); g.arc(cx, cy, s / 2, 0, Math.PI * 2); g.fillStyle = i < n ? '#ff5a4e' : '#e3e1dc'; g.fill(); }
+  y += 10 * (s + gap) + 40; g.font = `600 36px ${B}`;
+  for (const x of r.slice(1, 3)) { g.fillStyle = '#16181b'; g.fillText(`${x.p}% · ${Q(x.id).o[M.ans[x.id]]}`, 90, y); y += 54; }
+  g.fillStyle = '#16181b'; g.font = `40px ${T}`; g.fillText('너는 몇 명 쪽이야?', 90, H - 110);
+  g.fillStyle = '#ff5a4e'; g.font = `600 32px ${B}`; g.fillText('justjinoit.github.io/donggap', 90, H - 60);
+  const blob = await new Promise((ok) => c.toBlob(ok, 'image/png')); if (!blob) return;
+  const file = new File([blob], `donggap-${M.year}.png`, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); btn.textContent = '저장했어요';
+}
+
+$v.addEventListener('click', async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'start') start();
+  else if (b.dataset.a != null) answer(b.dataset.q, +b.dataset.a);
+  else if (b.id === 'nx') next();
+  else if (b.id === 'home') home();
+  else if (b.id === 'res') { await stats(); result(); }
+  else if (b.id === 'dare') dare(b);
+  else if (b.id === 'img') image(b);
+  else if (b.id === 'mail') mail();
+  else if (b.id === 'send') send();
+  else if (b.dataset.like) { await api({ t: 'like', id: +b.dataset.like }); mail('공감을 보냈어요. 쓴 사람에게 ♥가 보여요.'); }
+  else if (b.dataset.rep) { await api({ t: 'report', id: +b.dataset.rep }); mail('신고했어요. 이 편지는 숨겼어요.'); }
+  else if (b.dataset.open) openQ(b.dataset.open);
+  else if (b.dataset.vs) compare(b.dataset.vs);
+  else if (b.id === 'reset') { M.year = null; M.seenResult = 0; save(); landing(); }
+});
+
+if (!M.year || BASE.some((q) => M.ans[q.id] == null)) landing();
+else if (vs && vs !== M.code) compare(vs);
+else home();
+}
+</script>
+</body>
+</html>
